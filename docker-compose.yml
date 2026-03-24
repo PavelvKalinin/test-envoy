@@ -1,0 +1,31 @@
+services:
+  envoy:
+    image: envoyproxy/envoy:v1.31-latest
+    container_name: test-envoy
+    command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "info"]
+    volumes:
+      - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ./socket:/socket
+    restart: unless-stopped
+
+  tester:
+    image: python:3.12-slim
+    container_name: test-envoy-tester
+    depends_on:
+      - envoy
+    working_dir: /app
+    volumes:
+      - ./tester:/app:ro
+      - ./socket:/socket
+    command: ["python", "test_proxy.py"]
+
+  php-tester:
+    image: php:8.3-cli-alpine
+    container_name: test-envoy-php-tester
+    depends_on:
+      - envoy
+    working_dir: /app
+    volumes:
+      - ./php-tester:/app:ro
+      - ./socket:/socket
+    command: ["php", "test_proxy.php"]
